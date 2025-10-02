@@ -1,0 +1,78 @@
+<!-- Add this button where you show results -->
+<button id="shareAnswersBtn">📤 Send your answers (if you want)</button>
+
+<script>
+/**
+ * answers object format expected:
+ * answers = { spirit: "🐱", snack: "🍕 Pizza", reason: "Busy..." }
+ *
+ * Replace targetEmail with your email (the one you want her to send to).
+ */
+const targetEmail = "vivan.mehta2395@gmail.com";
+
+function composeBody(ans) {
+  return `Hey!\n\nHere are my quiz answers:\n\n` +
+    `• Spirit emoji: ${ans.spirit}\n` +
+    `• Favorite snack: ${ans.snack}\n` +
+    `• Why no reply: ${ans.reason}\n\n` +
+    `— Sent from the cute quiz 😊`;
+}
+
+// button handler
+document.getElementById('shareAnswersBtn').addEventListener('click', async function() {
+  // ensure answers object exists
+  if (!window.answers) {
+    alert("No answers found.");
+    return;
+  }
+  const body = composeBody(window.answers);
+  const subject = encodeURIComponent("Quiz answers");
+  const mailto = `mailto:${encodeURIComponent(targetEmail)}?subject=${subject}&body=${encodeURIComponent(body)}`;
+
+  // 1) Try Web Share API (best on mobile)
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'My quiz answers',
+        text: body
+      });
+      alert("Nice — you chose how to share! ✅");
+      return;
+    } catch (err) {
+      // user cancelled or share failed; fallbacks below
+      console.log("Share cancelled/failed:", err);
+    }
+  }
+
+  // 2) Try opening mail client via mailto:
+  try {
+    window.location.href = mailto;
+    return;
+  } catch (e) {
+    console.log("Mailto open failed:", e);
+  }
+
+  // 3) Try copying to clipboard as fallback
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(body);
+      alert("Answers copied to clipboard — paste them in any app and send! 📋");
+      return;
+    } catch (err) {
+      console.log("Clipboard copy failed:", err);
+    }
+  }
+
+  // 4) Final fallback: create and download a text file she can attach
+  const blob = new Blob([body], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'quiz-answers.txt';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  alert("Downloaded a text file with your answers — attach and send it where you want!");
+});
+</script>
